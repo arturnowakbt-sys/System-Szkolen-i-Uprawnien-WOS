@@ -1,0 +1,41 @@
+name: Reguły bazy Firebase
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - database.rules.json
+      - firebase.json
+      - .github/workflows/reguly.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wdroz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Sprawdź, czy jest klucz
+        env:
+          KLUCZ: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$KLUCZ" ]; then
+            echo "::error::Brak sekretu FIREBASE_SERVICE_ACCOUNT. Dodaj go w Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Wyślij reguły do Firebase
+        env:
+          KLUCZ: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$KLUCZ" > "$RUNNER_TEMP/klucz.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/klucz.json"
+          npx --yes firebase-tools@14 deploy --only database --project system-szkolen-i-uprawnien-wos --non-interactive
+          rm -f "$RUNNER_TEMP/klucz.json"
